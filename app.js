@@ -5,6 +5,7 @@ if (process.env.NODE_ENV !== "production") {
 
 console.log("MapTiler API Key Loaded:", !!process.env.MAPTILER_API_KEY);
 
+
 const express = require("express");
 const path = require("path");
 const app = express();
@@ -51,6 +52,7 @@ app.use(express.static(path.join(__dirname, "/public")));
 
 
 const sessionOptions = {
+    store,
     secret: "mysupersecretstring",
     resave: false,
     saveUninitialized: true,
@@ -65,6 +67,16 @@ const sessionOptions = {
 // app.get("/", (req, res) =>{
 //     res.send("Hi,I am root");
 // });
+
+
+const store = MongoStore.create({
+    mongoUrl: dbUrl,
+    crypto: {
+        secret: "mysupersecretcode"
+    },
+    touchAfter: 24 * 3600,
+});
+
 
 app.use(session(sessionOptions));
 app.use(flash());

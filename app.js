@@ -1,3 +1,4 @@
+const MongoStore = require("connect-mongo").default;
 if (process.env.NODE_ENV !== "production") {
     require("dotenv").config();
 }
@@ -18,6 +19,7 @@ const flash = require("connect-flash");
 const passport = require("passport");
 const localStrategy = require("passport-local");
 const User = require("./models/user.js");
+
 
 
 const listingRouter = require("./routes/listing.js");
@@ -50,6 +52,29 @@ app.engine("ejs",ejsMate);
 app.use(express.static(path.join(__dirname, "/public")));
 
 
+const store = MongoStore.create({
+    mongoUrl: dbUrl,
+    crypto: {
+        secret: "mysupersecretcode"
+    },
+    touchAfter: 24 * 3600,
+});
+
+store.on("error", () => {
+    console.log("ERROR in MONGO SESSION STORE", err);
+});
+
+// const store = MongoStore.create({
+//     mongoUrl: dbUrl,
+//     crypto: {
+//         secret: "mysupersecretcode"
+//     },
+//     touchAfter: 24 * 3600,
+// });
+
+// store.on("error", (err) => {
+//     console.log("ERROR in MONGO SESSION STORE", err);
+// });
 
 const sessionOptions = {
     store,
@@ -67,15 +92,6 @@ const sessionOptions = {
 // app.get("/", (req, res) =>{
 //     res.send("Hi,I am root");
 // });
-
-
-const store = MongoStore.create({
-    mongoUrl: dbUrl,
-    crypto: {
-        secret: "mysupersecretcode"
-    },
-    touchAfter: 24 * 3600,
-});
 
 
 app.use(session(sessionOptions));

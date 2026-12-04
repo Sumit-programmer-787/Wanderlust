@@ -27,7 +27,7 @@ const reviewRouter = require("./routes/review.js");
 const userRouter = require("./routes/user.js");
 
 
-const MONGO_URL = ('mongodb://127.0.0.1:27017/wanderlust');
+const MONGO_URL = process.env.ATLASDB_URL || "mongodb://127.0.0.1:27017/wanderlust";
 const dbUrl = process.env.ATLASDB_URL;
 
 
@@ -55,12 +55,12 @@ app.use(express.static(path.join(__dirname, "/public")));
 const store = MongoStore.create({
     mongoUrl: dbUrl,
     crypto: {
-        secret: "mysupersecretcode"
+        secret: process.env.SECRET,
     },
     touchAfter: 24 * 3600,
 });
 
-store.on("error", () => {
+store.on("error", (err) => {
     console.log("ERROR in MONGO SESSION STORE", err);
 });
 
@@ -78,10 +78,6 @@ const sessionOptions = {
     },
 };
 
-
-app.get("/", (req, res) => {
-    res.redirect("/listings");
-});
 
 app.use(session(sessionOptions));
 app.use(flash());
@@ -102,19 +98,22 @@ app.use((req, res, next) => {
 });
 
 
+// Home route
+app.get("/", (req, res) => {
+    res.redirect("/listings");
+});
 
-// app.get("/demouser", async (req, res) => {
-//     let fakeUser = new User({
-//         email: "student@gmail.com",
-//         username: "delta-student"
-//     });
+// Privacy route
+app.get("/privacy", (req, res) => {
+    res.render("listings/privacy.ejs");
+});
 
-//     let registeredUser = await User.register(fakeUser, "helloworld");
-//     res.send(registeredUser);
-// })
+// Terms route
+app.get("/terms", (req, res) => {
+    res.render("listings/terms.ejs");
+});
 
 
-    
 app.use("/listings", listingRouter);
 app.use("/listings/:id/reviews", reviewRouter);
 app.use("/", userRouter);
@@ -136,6 +135,8 @@ app.use((err, req, res, next) => {
 
 
 
-app.listen(8080, () =>{
-    console.log("server is listening on port 8080");
+const PORT = process.env.PORT || 8080;
+
+app.listen(PORT, () =>{
+    console.log(`server is listening on port ${PORT}`);
 });

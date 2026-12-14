@@ -4,13 +4,11 @@ const mapElement = document.getElementById("map");
 if (mapElement) {
     const maptilerApiKey = mapElement.dataset.maptilerKey;
 
-    // Read coordinates from MongoDB geometry object
     const latitude = Number(mapElement.dataset.lat);
     const longitude = Number(mapElement.dataset.lng);
 
     const listingTitle = mapElement.dataset.title;
 
-    // Validate coordinates
     if (
         !Number.isFinite(latitude) ||
         !Number.isFinite(longitude) ||

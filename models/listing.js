@@ -26,18 +26,24 @@ const listingSchema = new Schema({
     },
     location: String,
     country: String,
+
+    // Supports both old and new coordinate formats
     geometry: {
         type: {
             type: String,
             enum: ["Point"],
-            required: true,
         },
 
         coordinates: {
             type: [Number],
-            required: true,
+            default: undefined,
         },
+
+        // Existing MongoDB records
+        lat: Number,
+        lng: Number,
     },
+
     reviews: [
         {
             type: Schema.Types.ObjectId,

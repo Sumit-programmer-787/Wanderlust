@@ -1,14 +1,18 @@
+
 const Listing = require("../models/listing");
 
+// INDEX ROUTE
 module.exports.index = async (req, res) => {
     const allListings = await Listing.find({});
     res.render("listings/index.ejs", { allListings });
 };
 
+// RENDER NEW LISTING FORM
 module.exports.renderNewForm = (req, res) => {
     res.render("listings/new.ejs");
 };
 
+// SHOW LISTING ROUTE
 module.exports.showListing = async (req, res) => {
     let { id } = req.params;
 
@@ -26,24 +30,100 @@ module.exports.showListing = async (req, res) => {
         return res.redirect("/listings");
     }
 
-    // Debug listing coordinates
-    console.log("LISTING:", listing.title);
-    console.log("GEOMETRY:", listing.geometry);
-    console.log("LAT:", listing.geometry?.lat);
-    console.log("LNG:", listing.geometry?.lng);
-    console.log("COORDINATES:", listing.geometry?.coordinates);
+    try {
+        const geometry = listing.geometry;
+
+        let coordinates = geometry?.coordinates;
+
+        // Support old latitude and longitude format
+        if (
+            (!Array.isArray(coordinates) || coordinates.length !== 2) &&
+            geometry?.lat != null &&
+            geometry?.lng != null
+        ) {
+            coordinates = [
+                Number(geometry.lng),
+                Number(geometry.lat),
+            ];
+        }
+
+        // Validate existing coordinates
+        const validCoordinates =
+            Array.isArray(coordinates) &&
+            coordinates.length === 2 &&
+            coordinates.every(Number.isFinite) &&
+            Math.abs(coordinates[0]) <= 180 &&
+            Math.abs(coordinates[1]) <= 90;
+
+        // Generate coordinates if missing or invalid
+        if (!validCoordinates) {
+            if (!process.env.MAPTILER_API_KEY) {
+                console.error("MAPTILER_API_KEY is missing in environment variables.");
+            } else {
+                const searchQuery = `${listing.location}, ${listing.country}`;
+
+                const geoResponse = await fetch(
+                    `https://api.maptiler.com/geocoding/${encodeURIComponent(searchQuery)}.json?key=${process.env.MAPTILER_API_KEY}&limit=1`
+                );
+
+                const geoData = await geoResponse.json();
+
+                if (
+                    geoResponse.ok &&
+                    geoData.features &&
+                    geoData.features.length > 0
+                ) {
+                    coordinates = geoData.features[0].geometry.coordinates;
+
+                    listing.geometry = {
+                        type: "Point",
+                        coordinates: coordinates,
+                    };
+
+                    await listing.save();
+
+                    console.log("Coordinates generated and saved:", {
+                        title: listing.title,
+                        coordinates,
+                    });
+                } else {
+                    console.error("Geocoding failed:", geoData);
+                    coordinates = null;
+                }
+            }
+        } else if (
+            !Array.isArray(geometry.coordinates) ||
+            geometry.coordinates.length !== 2
+        ) {
+            // Convert legacy coordinates into GeoJSON and save them
+            listing.geometry = {
+                type: "Point",
+                coordinates: coordinates,
+            };
+
+            await listing.save();
+        }
+
+        console.log("Final listing coordinates:", {
+            title: listing.title,
+            coordinates: listing.geometry?.coordinates,
+        });
+
+    } catch (error) {
+        console.error("Error while generating listing coordinates:", error);
+    }
 
     res.render("listings/show.ejs", {
         listing,
-        maptilerApiKey: process.env.MAPTILER_API_KEY
+        maptilerApiKey: process.env.MAPTILER_API_KEY,
     });
 };
 
+// CREATE LISTING ROUTE
 module.exports.createListing = async (req, res) => {
     const newListing = new Listing(req.body.listing);
     newListing.owner = req.user._id;
 
-    // MapTiler Geocoding
     const searchQuery = `${newListing.location}, ${newListing.country}`;
 
     const geoResponse = await fetch(
@@ -52,7 +132,11 @@ module.exports.createListing = async (req, res) => {
 
     const geoData = await geoResponse.json();
 
-    if (!geoResponse.ok || !geoData.features || geoData.features.length === 0) {
+    if (
+        !geoResponse.ok ||
+        !geoData.features ||
+        geoData.features.length === 0
+    ) {
         req.flash("error", "Location not found. Please enter a valid location.");
         return res.redirect("/listings/new");
     }
@@ -63,9 +147,9 @@ module.exports.createListing = async (req, res) => {
     };
 
     if (req.file) {
-        let url = req.file.path;
-        let filename = req.file.filename;
-        newListing.image = { url, filename};
+        const url = req.file.path;
+        const filename = req.file.filename;
+        newListing.image = { url, filename };
     }
 
     await newListing.save();
@@ -74,8 +158,10 @@ module.exports.createListing = async (req, res) => {
     res.redirect("/listings");
 };
 
+// RENDER EDIT FORM
 module.exports.renderEditForm = async (req, res) => {
     let { id } = req.params;
+
     const listing = await Listing.findById(id);
 
     if (!listing) {
@@ -84,11 +170,19 @@ module.exports.renderEditForm = async (req, res) => {
     }
 
     let originalImageUrl = listing.image ? listing.image.url : "";
-    originalImageUrl = originalImageUrl.replace("/upload", "/upload/w_250");
 
-    res.render("listings/edit.ejs", { listing, originalImageUrl });
+    originalImageUrl = originalImageUrl.replace(
+        "/upload",
+        "/upload/w_250"
+    );
+
+    res.render("listings/edit.ejs", {
+        listing,
+        originalImageUrl,
+    });
 };
 
+// UPDATE LISTING ROUTE
 module.exports.updateListing = async (req, res) => {
     let { id } = req.params;
 
@@ -101,7 +195,6 @@ module.exports.updateListing = async (req, res) => {
 
     Object.assign(listing, req.body.listing);
 
-    // MapTiler Geocoding
     const searchQuery = `${listing.location}, ${listing.country}`;
 
     const geoResponse = await fetch(
@@ -110,7 +203,11 @@ module.exports.updateListing = async (req, res) => {
 
     const geoData = await geoResponse.json();
 
-    if (!geoResponse.ok || !geoData.features || geoData.features.length === 0) {
+    if (
+        !geoResponse.ok ||
+        !geoData.features ||
+        geoData.features.length === 0
+    ) {
         req.flash("error", "Location not found. Please enter a valid location.");
         return res.redirect(`/listings/${id}/edit`);
     }
@@ -121,8 +218,8 @@ module.exports.updateListing = async (req, res) => {
     };
 
     if (typeof req.file !== "undefined") {
-        let url = req.file.path;
-        let filename = req.file.filename;
+        const url = req.file.path;
+        const filename = req.file.filename;
         listing.image = { url, filename };
     }
 
@@ -132,9 +229,12 @@ module.exports.updateListing = async (req, res) => {
     res.redirect(`/listings/${id}`);
 };
 
+// DELETE LISTING ROUTE
 module.exports.destroyListing = async (req, res) => {
     let { id } = req.params;
+
     await Listing.findByIdAndDelete(id);
+
     req.flash("success", "Listing Deleted!");
     res.redirect("/listings");
 };

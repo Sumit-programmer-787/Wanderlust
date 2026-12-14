@@ -10,24 +10,23 @@ const listingSchema = new Schema({
         type: String,
         required: true,
     },
+
     description: String,
+
     image: {
-        
-        //     type: String,
-        //     default: DEFAULT_IMAGE,
-        //     set: (v) => (v === "" ? DEFAULT_IMAGE : v),
-        // },
         url: String,
         filename: String,
     },
+
     price: {
         type: Number,
         required: true,
     },
+
     location: String,
     country: String,
 
-    // Supports both old and new coordinate formats
+    // Supports both legacy coordinates and GeoJSON coordinates
     geometry: {
         type: {
             type: String,
@@ -39,9 +38,13 @@ const listingSchema = new Schema({
             default: undefined,
         },
 
-        // Existing MongoDB records
-        lat: Number,
-        lng: Number,
+        lat: {
+            type: Number,
+        },
+
+        lng: {
+            type: Number,
+        },
     },
 
     reviews: [
@@ -50,17 +53,21 @@ const listingSchema = new Schema({
             ref: "Review",
         },
     ],
+
     owner: {
         type: Schema.Types.ObjectId,
         ref: "User",
     },
 });
 
-listingSchema.post("findOneandDelete", async (listing) => {
+listingSchema.post("findOneAndDelete", async (listing) => {
     if (listing) {
-        await Review.deleteMany({ _id: {$in: listing.reviews }});
+        await Review.deleteMany({
+            _id: { $in: listing.reviews },
+        });
     }
 });
 
 const Listing = mongoose.model("Listing", listingSchema);
+
 module.exports = Listing;

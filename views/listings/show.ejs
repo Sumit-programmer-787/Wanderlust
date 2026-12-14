@@ -30,7 +30,7 @@
 <div class="mt-4 mb-4">
     <h4>Where you'll be</h4>
 
-    <% if (listing.geometry && listing.geometry.coordinates) { %>
+    <% if (listing.geometry && listing.geometry.coordinates && listing.geometry.coordinates.length === 2) { %>
       <div
         id="map"
         data-maptiler-key="<%= maptilerApiKey %>"

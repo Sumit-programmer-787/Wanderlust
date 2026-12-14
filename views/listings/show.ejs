@@ -31,10 +31,12 @@
     <h4>Where you'll be</h4>
 
     <% if (
-        listing.geometry &&
-        Number.isFinite(listing.geometry.lat) &&
-        Number.isFinite(listing.geometry.lng)
-    ) { %>
+    listing.geometry &&
+    listing.geometry.lat != null &&
+    listing.geometry.lng != null &&
+    !isNaN(listing.geometry.lat) &&
+    !isNaN(listing.geometry.lng)
+) { %>
 
         <div
             id="map"
@@ -53,11 +55,12 @@
 
 <style>
     #map {
-        height: 450px;
-        width: 60vw;
-        border-radius: 1rem;
-        margin: 0;
-    }
+    height: 450px;
+    width: 100%;
+    max-width: 100%;
+    border-radius: 1rem;
+    margin: 0;
+}
 </style>
 
 <link
@@ -69,7 +72,8 @@
 
 <script src="/js/map.js"></script>
 
-
+</div>
+</div>
 
 <% if(currUser) {%>
 <div class="row">

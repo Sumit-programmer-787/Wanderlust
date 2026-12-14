@@ -30,52 +30,45 @@
 <div class="mt-4 mb-4">
     <h4>Where you'll be</h4>
 
-    <% if (listing.geometry && listing.geometry.coordinates && listing.geometry.coordinates.length === 2) { %>
-      <div
-        id="map"
-        data-maptiler-key="<%= maptilerApiKey %>"
-        data-coordinates='<%= JSON.stringify(listing.geometry.coordinates) %>'
-        data-title="<%= listing.title %>">
-      </div>
+    <% if (
+        listing.geometry &&
+        Number.isFinite(listing.geometry.lat) &&
+        Number.isFinite(listing.geometry.lng)
+    ) { %>
+
+        <div
+            id="map"
+            data-maptiler-key="<%= maptilerApiKey %>"
+            data-lat="<%= listing.geometry.lat %>"
+            data-lng="<%= listing.geometry.lng %>"
+            data-title="<%= listing.title %>">
+        </div>
+
     <% } else { %>
-      <p>Location coordinates are not available for this listing.</p>
+
+        <p>Location coordinates are not available for this listing.</p>
+
     <% } %>
 </div>
 
 <style>
-#map {
-    height: 450px;
-    width: 60vw;
-    border-radius: 1rem;
-    margin: 0;
-}
+    #map {
+        height: 450px;
+        width: 60vw;
+        border-radius: 1rem;
+        margin: 0;
+    }
 </style>
 
 <link
-  href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css"
-  rel="stylesheet"
+    href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css"
+    rel="stylesheet"
 />
 
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 
 <script src="/js/map.js"></script>
 
-
-
-    <% if(currUser && listing.owner && currUser._id.equals(listing.owner._id)) { %>
-    <div class="btns d-flex gap-3 mt-3 mb-4">
-      <a 
-        href="/listings/<%= listing._id %>/edit" 
-        class="btn btn-dark col-2 edit-btn">Edit</a>
-
-      <form method="POST" action="/listings/<%= listing._id %>?_method=DELETE" class="m-0">
-        <button class="btn btn-dark offset-5">Delete</button>
-      </form>
-      </div>
-    <% } %>
-      
-    </div>
-</div>
 
 
 <% if(currUser) {%>

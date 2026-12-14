@@ -2,37 +2,35 @@
 const mapElement = document.getElementById("map");
 
 if (mapElement) {
-    try {
-        const maptilerApiKey = mapElement.dataset.maptilerKey;
-        const rawCoordinates = JSON.parse(mapElement.dataset.coordinates);
+    const maptilerApiKey = mapElement.dataset.maptilerKey;
 
-        const listingTitle = mapElement.dataset.title;
+    // Read coordinates from MongoDB geometry object
+    const latitude = Number(mapElement.dataset.lat);
+    const longitude = Number(mapElement.dataset.lng);
 
-        // Ensure coordinates are valid numbers
-        if (!Array.isArray(rawCoordinates) || rawCoordinates.length !== 2) {
-            throw new Error("Invalid coordinates format: " + JSON.stringify(rawCoordinates));
-        }
+    const listingTitle = mapElement.dataset.title;
 
-        const longitude = Number(rawCoordinates[0]);
-        const latitude = Number(rawCoordinates[1]);
+    // Validate coordinates
+    if (
+        !Number.isFinite(latitude) ||
+        !Number.isFinite(longitude) ||
+        latitude < -90 ||
+        latitude > 90 ||
+        longitude < -180 ||
+        longitude > 180
+    ) {
+        console.error("Invalid listing coordinates:", {
+            latitude,
+            longitude
+        });
+    } else if (!maptilerApiKey) {
+        console.error("MapTiler API key is missing.");
+    } else if (typeof maplibregl === "undefined") {
+        console.error("MapLibre GL JS is not loaded.");
+    } else {
 
-        if (
-            !Number.isFinite(longitude) ||
-            !Number.isFinite(latitude) ||
-            longitude < -180 ||
-            longitude > 180 ||
-            latitude < -90 ||
-            latitude > 90
-        ) {
-            throw new Error("Invalid longitude/latitude: " + JSON.stringify(rawCoordinates));
-        }
-
-        // MapLibre requires [longitude, latitude]
+        // MapLibre expects [longitude, latitude]
         const coordinates = [longitude, latitude];
-
-        if (!maptilerApiKey) {
-            throw new Error("MapTiler API key is missing.");
-        }
 
         const map = new maplibregl.Map({
             container: "map",
@@ -41,7 +39,9 @@ if (mapElement) {
             zoom: 10
         });
 
-        map.addControl(new maplibregl.NavigationControl());
+        map.addControl(
+            new maplibregl.NavigationControl()
+        );
 
         new maplibregl.Marker()
             .setLngLat(coordinates)
@@ -53,8 +53,5 @@ if (mapElement) {
         map.on("error", (event) => {
             console.error("MapLibre error:", event.error);
         });
-
-    } catch (error) {
-        console.error("Wanderlust Map Error:", error);
     }
 }

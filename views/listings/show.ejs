@@ -1,3 +1,4 @@
+
 <% layout("/layouts/boilerplate") %>
 
 <div class="row mt-3">
@@ -7,8 +8,8 @@
 
   <div class="card col-6 offset-2 show-card listing-card">
     <div class="card show-card">
-      <img 
-        src="<%= listing.image.url %>" 
+      <img
+        src="<%= listing.image.url %>"
         class="card-img-top show-img"
         alt="listing_image"
       />
@@ -33,57 +34,26 @@
     </div>
 
     <!-- Map Section -->
-    <%
-        const geometry = listing.geometry;
-
-        let mapLat = null;
-        let mapLng = null;
-
-        if (geometry) {
-            const lat = geometry.get
-                ? geometry.get("lat")
-                : geometry.lat;
-
-            const lng = geometry.get
-                ? geometry.get("lng")
-                : geometry.lng;
-
-            const coordinates = geometry.get
-                ? geometry.get("coordinates")
-                : geometry.coordinates;
-
-            if (lat != null && lng != null) {
-                mapLat = Number(lat);
-                mapLng = Number(lng);
-            } else if (
-                Array.isArray(coordinates) &&
-                coordinates.length === 2
-            ) {
-                mapLng = Number(coordinates[0]);
-                mapLat = Number(coordinates[1]);
-            }
-        }
-
-        const hasValidCoordinates =
-            Number.isFinite(mapLat) &&
-            Number.isFinite(mapLng) &&
-            Math.abs(mapLat) <= 90 &&
-            Math.abs(mapLng) <= 180;
-    %>
-
     <div class="mt-4 mb-4">
       <h4>Where you'll be</h4>
 
-      <% if (hasValidCoordinates) { %>
+      <% if (
+        Array.isArray(mapCoordinates) &&
+        mapCoordinates.length === 2
+      ) { %>
+
         <div
           id="map"
           data-maptiler-key="<%= maptilerApiKey %>"
-          data-lat="<%= mapLat %>"
-          data-lng="<%= mapLng %>"
+          data-lat="<%= mapCoordinates[1] %>"
+          data-lng="<%= mapCoordinates[0] %>"
           data-title="<%= listing.title %>">
         </div>
+
       <% } else { %>
+
         <p>Location coordinates are not available for this listing.</p>
+
       <% } %>
     </div>
 

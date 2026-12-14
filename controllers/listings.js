@@ -30,6 +30,8 @@ module.exports.showListing = async (req, res) => {
         return res.redirect("/listings");
     }
 
+    let mapCoordinates = null;
+
     try {
         const geometry = listing.geometry;
 
@@ -47,20 +49,25 @@ module.exports.showListing = async (req, res) => {
             ];
         }
 
-        // Validate existing coordinates
+        // Validate coordinates
         const validCoordinates =
             Array.isArray(coordinates) &&
             coordinates.length === 2 &&
-            coordinates.every(Number.isFinite) &&
-            Math.abs(coordinates[0]) <= 180 &&
-            Math.abs(coordinates[1]) <= 90;
+            coordinates.every(value =>
+                Number.isFinite(Number(value))
+            ) &&
+            Math.abs(Number(coordinates[0])) <= 180 &&
+            Math.abs(Number(coordinates[1])) <= 90;
 
         // Generate coordinates if missing or invalid
         if (!validCoordinates) {
             if (!process.env.MAPTILER_API_KEY) {
-                console.error("MAPTILER_API_KEY is missing in environment variables.");
+                console.error(
+                    "MAPTILER_API_KEY is missing in environment variables."
+                );
             } else {
-                const searchQuery = `${listing.location}, ${listing.country}`;
+                const searchQuery =
+                    `${listing.location}, ${listing.country}`;
 
                 const geoResponse = await fetch(
                     `https://api.maptiler.com/geocoding/${encodeURIComponent(searchQuery)}.json?key=${process.env.MAPTILER_API_KEY}&limit=1`
@@ -73,7 +80,8 @@ module.exports.showListing = async (req, res) => {
                     geoData.features &&
                     geoData.features.length > 0
                 ) {
-                    coordinates = geoData.features[0].geometry.coordinates;
+                    coordinates =
+                        geoData.features[0].geometry.coordinates;
 
                     listing.geometry = {
                         type: "Point",
@@ -82,10 +90,13 @@ module.exports.showListing = async (req, res) => {
 
                     await listing.save();
 
-                    console.log("Coordinates generated and saved:", {
-                        title: listing.title,
-                        coordinates,
-                    });
+                    console.log(
+                        "Coordinates generated and saved:",
+                        {
+                            title: listing.title,
+                            coordinates,
+                        }
+                    );
                 } else {
                     console.error("Geocoding failed:", geoData);
                     coordinates = null;
@@ -95,7 +106,7 @@ module.exports.showListing = async (req, res) => {
             !Array.isArray(geometry.coordinates) ||
             geometry.coordinates.length !== 2
         ) {
-            // Convert legacy coordinates into GeoJSON and save them
+            // Convert old coordinates into GeoJSON format
             listing.geometry = {
                 type: "Point",
                 coordinates: coordinates,
@@ -104,18 +115,36 @@ module.exports.showListing = async (req, res) => {
             await listing.save();
         }
 
-        console.log("Final listing coordinates:", {
+        // Prepare coordinates for EJS
+        if (
+            Array.isArray(coordinates) &&
+            coordinates.length === 2 &&
+            coordinates.every(value =>
+                Number.isFinite(Number(value))
+            )
+        ) {
+            mapCoordinates = [
+                Number(coordinates[0]),
+                Number(coordinates[1]),
+            ];
+        }
+
+        console.log("MAP DATA SENT TO EJS:", {
             title: listing.title,
-            coordinates: listing.geometry?.coordinates,
+            mapCoordinates,
         });
 
     } catch (error) {
-        console.error("Error while generating listing coordinates:", error);
+        console.error(
+            "Error while generating listing coordinates:",
+            error
+        );
     }
 
     res.render("listings/show.ejs", {
         listing,
         maptilerApiKey: process.env.MAPTILER_API_KEY,
+        mapCoordinates,
     });
 };
 
@@ -124,7 +153,8 @@ module.exports.createListing = async (req, res) => {
     const newListing = new Listing(req.body.listing);
     newListing.owner = req.user._id;
 
-    const searchQuery = `${newListing.location}, ${newListing.country}`;
+    const searchQuery =
+        `${newListing.location}, ${newListing.country}`;
 
     const geoResponse = await fetch(
         `https://api.maptiler.com/geocoding/${encodeURIComponent(searchQuery)}.json?key=${process.env.MAPTILER_API_KEY}&limit=1`
@@ -137,7 +167,10 @@ module.exports.createListing = async (req, res) => {
         !geoData.features ||
         geoData.features.length === 0
     ) {
-        req.flash("error", "Location not found. Please enter a valid location.");
+        req.flash(
+            "error",
+            "Location not found. Please enter a valid location."
+        );
         return res.redirect("/listings/new");
     }
 
@@ -195,7 +228,8 @@ module.exports.updateListing = async (req, res) => {
 
     Object.assign(listing, req.body.listing);
 
-    const searchQuery = `${listing.location}, ${listing.country}`;
+    const searchQuery =
+        `${listing.location}, ${listing.country}`;
 
     const geoResponse = await fetch(
         `https://api.maptiler.com/geocoding/${encodeURIComponent(searchQuery)}.json?key=${process.env.MAPTILER_API_KEY}&limit=1`
@@ -208,7 +242,10 @@ module.exports.updateListing = async (req, res) => {
         !geoData.features ||
         geoData.features.length === 0
     ) {
-        req.flash("error", "Location not found. Please enter a valid location.");
+        req.flash(
+            "error",
+            "Location not found. Please enter a valid location."
+        );
         return res.redirect(`/listings/${id}/edit`);
     }
 

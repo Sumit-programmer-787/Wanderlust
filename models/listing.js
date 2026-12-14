@@ -1,3 +1,4 @@
+
 const mongoose = require("mongoose");
 const Schema = mongoose.Schema;
 const Review = require("./review.js");
@@ -10,23 +11,19 @@ const listingSchema = new Schema({
         type: String,
         required: true,
     },
-
     description: String,
-
     image: {
         url: String,
         filename: String,
     },
-
     price: {
         type: Number,
         required: true,
     },
-
     location: String,
     country: String,
 
-    // Supports both legacy coordinates and GeoJSON coordinates
+    // Supports both old and new coordinate formats
     geometry: {
         type: {
             type: String,
@@ -38,13 +35,9 @@ const listingSchema = new Schema({
             default: undefined,
         },
 
-        lat: {
-            type: Number,
-        },
-
-        lng: {
-            type: Number,
-        },
+        // Existing MongoDB records
+        lat: Number,
+        lng: Number,
     },
 
     reviews: [
